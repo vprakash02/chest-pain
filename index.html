@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chest Pain Questions</title>
+  </head>
+  <body>
+
+    <div id="content">
+      <h1>Chest Pain Guide </h1>
+      <p> Are you currently experiencing chest pain?</p>
+      <button id="yesButton">Yes</button>
+      <button id="noButton">No</button> 
+    </div>
+
+    <script>
+      const CONDITIONS = {
+        ACS:    { name: "Acute Coronary Syndrome", tier: 1, confirmedBy: "an ECG and blood tests" },
+      DIS:    { name: "Aortic Dissection",        tier: 1, confirmedBy: "CT imaging" },
+      PE:     { name: "Pulmonary Embolism",       tier: 1, confirmedBy: "a D-dimer blood test and CT imaging" },
+      PTX:    { name: "Pneumothorax",             tier: 1, confirmedBy: "a chest X-ray" },
+      ANG:    { name: "Stable Angina",            tier: 2, confirmedBy: "an ECG and possibly a stress test" },
+      PCD:    { name: "Pericarditis",             tier: 2, confirmedBy: "an ECG and blood tests" },
+      MYC:    { name: "Myocarditis",              tier: 2, confirmedBy: "blood tests and an ECG" },
+      PNA:    { name: "Pneumonia",                tier: 2, confirmedBy: "a chest X-ray" },
+      PAN:    { name: "Pancreatitis",             tier: 2, confirmedBy: "blood tests and imaging" },
+      GORD:   { name: "Gastro-oesophageal Reflux (GORD)", tier: 3, confirmedBy: "a clinical assessment, sometimes endoscopy" },
+      CC:     { name: "Costochondritis",          tier: 3, confirmedBy: "a physical examination" },
+      RIB:    { name: "Rib Fracture",             tier: 3, confirmedBy: "an X-ray" },
+      SHZ:    { name: "Shingles",                 tier: 3, confirmedBy: "a physical examination of the rash" },
+      PANATK: { name: "Panic Attack",             tier: 4, confirmedBy: "a clinical assessment, after ruling out physical causes" }
+    };
+
+    const TIERS = {
+      1: { label: "Emergency", action: "Seek emergency care now" },
+      2: { label: "Urgent",    action: "See a doctor today" },
+      3: { label: "Routine",   action: "See a doctor soon — not an emergency" },
+      4: { label: "Supportive", action: "Worth talking to a doctor or mental health professional" }
+    };
+
+     const RED_FLAGS = [
+      { label: "Sudden tearing or ripping pain, especially radiating to the back", points: { DIS: 3 } },
+      { label: "Sudden severe shortness of breath", points: { PE: 2, PTX: 2 } },
+      { label: "Fainted, or feel like you're about to faint", points: { ACS: 1, DIS: 1, PE: 1, PTX: 1 } },
+      { label: "Crushing central chest pressure with sweating, radiating to arm or jaw", points: { ACS: 3 } },
+      { label: "Confusion, slurred speech, or trouble staying alert", points: { ACS: 1, DIS: 1, PE: 1 } },
+      { label: "Known aortic aneurysm or connective tissue disorder, with sudden severe pain", points: { DIS: 2 } }
+    ];
+    
+      const QUESTIONS = [
+        {
+          text: "How did the pain start?",
+          type: "single",
+          options: [
+            { label: "Suddenly, out of nowhere", points: { ACS: 1, DIS: 2, PE: 1, PTX: 2, PANATK: 1 } },
+          { label: "Gradually, over minutes to hours", points: { ANG: 1, PCD: 1, MYC: 1, PNA: 1, PAN: 1 } },
+          { label: "Coming and going over days", points: { GORD: 1, CC: 1, ANG: 1 } }
+          ]
+        },
+        {
+          text: "which best describes the pain", 
+          type: "single",
+          options: [
+           { label: "Crushing, pressure, or tightness", points: { ACS: 2, ANG: 2 } },
+          { label: "Sharp or stabbing", points: { PCD: 1, PTX: 1, PE: 1, CC: 1 } },
+          { label: "Tearing or ripping", points: { DIS: 3 } },
+          { label: "Burning", points: { GORD: 2 } },
+          { label: "Dull ache", points: { RIB: 1, CC: 1 } }
+         ]
+        },
+        {
+          text: "where is the pain and does it spread anywhere?",
+          type: "single",
+          options: [
+                      { label: "Central chest", points: { ACS: 1, ANG: 1, PCD: 1, MYC: 1 } },
+          { label: "Radiates to arm or jaw", points: { ACS: 2, ANG: 2 } },
+          { label: "Radiates to the back", points: { DIS: 2, PAN: 2 } },
+          { label: "Upper abdomen (epigastric)", points: { PAN: 2, GORD: 1 } },
+          { label: "Right next to the breastbone, one tender spot", points: { CC: 2 } },
+          { label: "A one-sided band, follows a strip on one side of my body", points: { SHZ: 3 } },
+          { label: "Over a specific spot matching a recent injury", points: { RIB: 2 } }
+        ] 
+      },
+      {
+        text: "Does anything make it better or worse?",
+        type: "single",
+        options: [
+          { label: "Worse with exertion, better with rest", points: { ANG: 2, ACS: 1 } },
+          { label: "Worse lying down, better sitting forward", points: { PCD: 2 } },
+          { label: "Worse with a deep breath, coughing, or moving", points: { PTX: 1, PE: 1, PNA: 1, CC: 2, RIB: 2, PCD: 1 } },
+          { label: "Worse when I press on the area", points: { CC: 2, RIB: 1 } },
+          { label: "Worse after eating, or with spicy/fatty food", points: { GORD: 2 } },
+          { label: "Relieved by antacids", points: { GORD: 2 } },
+          { label: "Relieved by a GTN spray", points: { ANG: 2 } },
+          { label: "Triggered by a stressful situation", points: { PANATK: 2 } },
+          { label: "Nothing in particular", points: {} }
+        ]
+      },
+      {
+        text: "Are you also experiencing any of these right now?",
+        type: "multi",
+        options: [
+          { label: "Nausea or vomiting", points: { ACS: 2, PAN: 2 } },
+          { label: "Sweating (not from heat or exertion)", points: { ACS: 2, MYC: 1 } },
+          { label: "Shortness of breath", points: { PE: 2, PTX: 2, PNA: 1, MYC: 1, PANATK: 1 } },
+          { label: "Palpitations or a racing/irregular heartbeat", points: { MYC: 1, PANATK: 1 } },
+          { label: "Lightheadedness or dizziness", points: { ACS: 1, MYC: 1, PANATK: 1 } },
+          { label: "Fever", points: { PCD: 1, MYC: 1, PNA: 2, PAN: 1 } },
+          { label: "Cough, bringing up phlegm", points: { PNA: 2 } },
+          { label: "Coughing up blood", points: { PE: 2 } },
+          { label: "A blistering, one-sided rash", points: { SHZ: 3 } },
+          { label: "Tremor, dry mouth, or a sense of fear/impending doom", points: { PANATK: 3 } },
+          { label: "Swelling or bruising at the site of pain", points: { RIB: 2 } },
+          { label: "None of these", points: {} }
+        ]
+      },
+      {
+        text: "Do any of these apply to you?",
+        type: "multi",
+        options: [
+          { label: "Age 55 or older", points: { ACS: 2, ANG: 2, DIS: 1 } },
+          { label: "Male", points: { ACS: 1, ANG: 1, DIS: 1, PTX: 1 } },
+          { label: "Smoker", points: { ACS: 2, ANG: 2, PTX: 1 } },
+          { label: "High blood pressure", points: { ACS: 1, ANG: 1, DIS: 2 } },
+          { label: "High BMI / obesity", points: { ACS: 1, ANG: 1, GORD: 1 } },
+          { label: "Family history of heart disease", points: { ACS: 1, ANG: 1 } },
+          { label: "Diabetes", points: { ACS: 1, ANG: 1 } },
+          { label: "Pregnant, or taking hormonal treatment (COCP/HRT)", points: { PE: 2 } },
+          { label: "Recent long-haul travel or prolonged immobility", points: { PE: 2 } },
+          { label: "History of cancer", points: { PE: 1 } },
+          { label: "Known aneurysm or connective tissue disorder", points: { DIS: 2 } },
+          { label: "Tall, young, slim build", points: { PTX: 1 } },
+          { label: "Existing lung condition (e.g. asthma)", points: { PTX: 1 } },
+          { label: "Older and frail, or known osteoporosis", points: { RIB: 1 } },
+          { label: "Younger patient", points: { CC: 1 } },
+          { label: "Recent respiratory infection", points: { PCD: 1, MYC: 1, PNA: 1, CC: 1 } },
+          { label: "Heavy alcohol use", points: { PAN: 2, GORD: 1 } },
+          { label: "Known gallstones", points: { PAN: 2 } },
+          { label: "Recent viral illness", points: { MYC: 1, PCD: 1 } },
+          { label: "Known anxiety or panic disorder", points: { PANATK: 2 } },
+          { label: "Recent cocaine use", points: { ACS: 1, MYC: 1 } },
+          { label: "None of these", points: {} }
+        ]
+      }
+    ];
+
+
+    let step  = "home";
+    let currentQuestionIndex = 0;
+    let checkedRedFlags = [];
+
+    let scores = {};
+    function resetScores() {
+      scores = {};
+      for (const condition in CONDITIONS) {
+        scores[condition] = 0;
+      }
+    }
+    resetScores();
+
+    function applyPoints(points) {
+      for (const code in points) {
+        scores[code] += points[code];
+      }
+    }
+    
+    function getRankedConditions() {
+      return Object.keys(scores).sort((a, b) => {
+        return scores[b] - scores[a];
+      });
+      }
+  
+    const content = document.getElementById("content");
+
+    function render() {
+      if (step === "home") return renderHome();
+      if (step === "redflags") return renderRedFlags();
+      if (step === "result") return renderResult();
+      return renderQuestion(step);
+    }
+    
+    function renderHome() {
+      content.innerHTML = `
+        <h1>Chest Pain Guide</h1>
+        <p>Are you currently experiencing chest pain?</p>
+        <button id="yes-btn">Yes</button>
+        <button id="no-btn">No</button>
+      `;
+      document.getElementById("yes-btn").addEventListener("click", () => {
+        step = "redflags";
+        render();
+      });
+      document.getElementById("no-btn").addEventListener("click", () => {
+        content.innerHTML = "<p> Thank you for using the Chest Pain Guide. If you have any other health concerns, please consult a healthcare professional.</p>"; 
+      });
+    }
+
+    function renderRedFlags() {
+      let checkboxesHtml  = "";
+      RED_FLAGS.forEach(function (flag, index) {
+        checkboxesHtml += `
+          <label>
+            <input type="checkbox" data-index = "${index}">
+            ${flag.label}
+          </label><br>
+        `;
+      })
+      content.innerHTML = `
+      <h1> First check anything that applies right now</h1>
+      ${checkboxesHtml}
+      <br>
+      <button id="continue-btn">Continue</button>
+      `;
+
+      document.getElementById("continue-btn").addEventListener("click", function () {
+        const checkedInputs = document.querySelectorAll("input[type='checkbox']:checked")
+        checkedRedFlags = [];
+
+        checkedInputs.forEach(function (input) {
+          const flag = RED_FLAGS[parseInt(input.dataset.index)];
+          checkedRedFlags.push(flag);
+          applyPoints(flag.points);
+    
+        })
+
+        if (checkedRedFlags.length > 0) {
+          step = "result";
+        } else {
+          step = 0;
+        }
+        render ();
+      });    
+    }
+
+    function renderQuestion(index) {
+      const question = QUESTIONS[index];
+      let optionsHtml = "";
+
+      if (question.type === "single") {
+        question.options.forEach(function(option, i) {
+          optionsHtml += `<button data-index="${i}">${option.label}</button><br>`;
+        });
+      } else {
+
+        question.options.forEach(function (option, i) {
+          optionsHtml += `
+            <label>
+              <input type="checkbox" data-index="${i}">
+              ${option.label}
+            </label><br>
+          `;
+        })
+        optionsHtml += `<br><button id="multi-continue">Continue</button>`;
+      } 
+
+      content.innerHTML = `
+        <h1>${question.text}</h1>
+        ${optionsHtml}
+      `;
+
+      if (question.type === "single") {
+        const buttons = content.querySelectorAll("button");
+        buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          const option = question.options[parseInt(button.dataset.index)];
+          applyPoints(option.points);
+          goToNextStep();
+        });
+      });
+    } else {
+      document. getElementById("multi-continue").addEventListener("click", function() {
+      const checkedInputs = content.querySelectorAll('input[type="checkbox"]:checked');
+      checkedInputs.forEach(function (input) {
+        const option = question.options[parseInt(input.dataset.index)];
+        applyPoints(option.points);  
+      })
+      goToNextStep();
+    });      
+  }
+}     
+       
+function renderResult() {
+  const ranked  = getRankedConditions();
+  const topcondition = ranked[0];
+  const nextCodes = ranked.slice(1, 4);
+
+
+  const top  = CONDITIONS[topcondition];
+  const tier = TIERS[top.tier];
+
+  let redFlagsHtml = "";
+      if (checkedRedFlags.length > 0) {
+        redFlagsHtml = `
+          <p><strong>You flagged:</strong></p>
+          <ul>${checkedRedFlags.map(f => `<li>${f.label}</li>`).join("")}</ul>
+        `;
+      }
+
+      const nextHtml = nextCodes.map(function (code) {
+        return `<li>${CONDITIONS[code].name}</li>`;  
+      }).join("");
+
+      content.innerHTML = `
+        <h1>${tier.label}: ${tier.action}</h1>
+          ${redFlagsHtml}
+          <p><strong>Most likely condition:</strong> ${top.name}</p>
+          <p> this is usually confirmed by ${top.confirmedBy}</p>
+          <h3> Also worth considering:</h3>
+          <ul>${nextHtml}</ul>
+          <br>
+          <button id  = "restart-btn">Restart</button>
+      `; 
+
+      document.getElementById("restart-btn").addEventListener("click", function () {
+        step = "home";
+        currentQuestionIndex = 0;
+        checkedRedFlags = [];
+        resetScores();
+        render();
+      });
+    }
+
+    function goToNextStep() {
+  if (currentQuestionIndex < QUESTIONS.length - 1) {
+    currentQuestionIndex++;
+    step = currentQuestionIndex;
+  } else {
+    step = "result";
+  }
+  render();
+}
+
+      render();
+    </script>
+  </body>
+</html>
